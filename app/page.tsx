@@ -33,7 +33,7 @@ export default function Home() {
           <h2 className="font-display text-center text-primary text-lg font-semibold leading-snug mt-3 mb-2">
              Panchayat Advancement Index 
             <span className="block text-secondary text-sm font-body font-normal mt-1">
-             पंचायत उन्नति सूचकांक           
+             पंचायत विकास सूचकांक           
              </span>
           </h2>
 
