@@ -5,8 +5,8 @@ import { ThemeProvider } from "@/lib/theme-context";
 import ThemeToggle from "@/components/ThemeToggle";
 
 export const metadata: Metadata = {
-  title: "PPC 2026 Quiz",
-  description: "National Workshop on People's Plan Campaign (PPC) 2026–27",
+  title: "PAI Quiz",
+  description: "Quiz on Panchayat Advancement Index (PAI) 2026–27",
 };
 
 export default function RootLayout({

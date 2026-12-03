@@ -31,9 +31,9 @@ export default function Home() {
 
           {/* Title */}
           <h2 className="font-display text-center text-primary text-lg font-semibold leading-snug mt-3 mb-2">
-             People’s Plan Campaign 
+             Panchayat Advancement Index 
             <span className="block text-secondary text-sm font-body font-normal mt-1">
-             सबकी योजना, सबका विकास           
+             पंचायत उन्नति सूचकांक           
              </span>
           </h2>
 

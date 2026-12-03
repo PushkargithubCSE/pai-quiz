@@ -1,9 +1,50 @@
-import { neon } from "@neondatabase/serverless";
 
-export const sql = neon(process.env.DATABASE_URL!);
+import { Pool } from "pg";
 
+// Ensure DATABASE_URL exists
+if (!process.env.DATABASE_URL) {
+  throw new Error("DATABASE_URL environment variable is missing");
+}
+
+// Reuse PostgreSQL connection pool
+const globalForDB = globalThis as typeof globalThis & {
+  pgPool?: Pool;
+};
+
+export const pool =
+  globalForDB.pgPool ??
+  new Pool({
+    connectionString: process.env.DATABASE_URL,
+    ssl: {
+      rejectUnauthorized: false,
+    },
+    max: 1,
+    idleTimeoutMillis: 10000,
+    connectionTimeoutMillis: 10000,
+  });
+
+globalForDB.pgPool = pool;
+
+// SQL tagged-template function
+export async function sql(
+  strings: TemplateStringsArray,
+  ...values: unknown[]
+) {
+  let query = strings[0];
+
+  for (let i = 0; i < values.length; i++) {
+    query += `$${i + 1}${strings[i + 1]}`;
+  }
+
+  const result = await pool.query(query, values);
+
+  return result.rows;
+}
+
+// Initialize database tables
 export async function initDB() {
   try {
+    // Participants table
     await sql`
       CREATE TABLE IF NOT EXISTS participants (
         id TEXT PRIMARY KEY,
@@ -20,28 +61,47 @@ export async function initDB() {
         time_taken INTEGER NOT NULL
       )
     `;
-  } catch (err) {
-    console.error("initDB CREATE TABLE error:", err);
-  }
 
-  const alters = [
-    sql`ALTER TABLE participants ADD COLUMN IF NOT EXISTS state TEXT NOT NULL DEFAULT ''`,
-    sql`ALTER TABLE participants ADD COLUMN IF NOT EXISTS district TEXT NOT NULL DEFAULT ''`,
-    sql`ALTER TABLE participants ADD COLUMN IF NOT EXISTS block TEXT DEFAULT ''`,
-    sql`ALTER TABLE participants ADD COLUMN IF NOT EXISTS gp TEXT DEFAULT ''`,
-  ];
-  for (const alter of alters) {
-    try {
-      await alter;
-    } catch {
-      // column already exists
-    }
-  }
+    // Ensure location columns exist
+    await sql`
+      ALTER TABLE participants
+      ADD COLUMN IF NOT EXISTS state TEXT NOT NULL DEFAULT ''
+    `;
 
-  try {
-    await sql`CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)`;
-    await sql`INSERT INTO settings (key, value) VALUES ('quiz_active', 'true') ON CONFLICT (key) DO NOTHING`;
-  } catch (err) {
-    console.error("settings init error:", err);
+    await sql`
+      ALTER TABLE participants
+      ADD COLUMN IF NOT EXISTS district TEXT NOT NULL DEFAULT ''
+    `;
+
+    await sql`
+      ALTER TABLE participants
+      ADD COLUMN IF NOT EXISTS block TEXT DEFAULT ''
+    `;
+
+    await sql`
+      ALTER TABLE participants
+      ADD COLUMN IF NOT EXISTS gp TEXT DEFAULT ''
+    `;
+
+    // Settings table
+    await sql`
+      CREATE TABLE IF NOT EXISTS settings (
+        key TEXT PRIMARY KEY,
+        value TEXT NOT NULL
+      )
+    `;
+
+    // Default quiz setting
+    await sql`
+      INSERT INTO settings (key, value)
+      VALUES ('quiz_active', 'true')
+      ON CONFLICT (key) DO NOTHING
+    `;
+
+    console.log("Supabase PostgreSQL initialized successfully!");
+
+  } catch (error) {
+    console.error("Database initialization error:", error);
+    throw error;
   }
 }
